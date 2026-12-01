@@ -1,0 +1,16 @@
+Subject: [PATCH] Fall back to userspace udev event filtering
+
+Asterinas returns ENOPROTOOPT for SO_ATTACH_FILTER. Allow the device monitor
+to start in that case so PID 1 can track device units. The receive path
+already applies the same tag and subsystem filters in passes_filter().
+
+--- a/src/libsystemd/sd-device/device-monitor.c
++++ b/src/libsystemd/sd-device/device-monitor.c
+@@ -893,5 +893,6 @@ _public_ int sd_device_monitor_filter_update(sd_device_monitor *m) {
+                 .len = i,
+                 .filter = ins,
+         };
+-        if (setsockopt(m->sock, SOL_SOCKET, SO_ATTACH_FILTER, &filter, sizeof(filter)) < 0)
++        if (setsockopt(m->sock, SOL_SOCKET, SO_ATTACH_FILTER, &filter, sizeof(filter)) < 0 &&
++            errno != ENOPROTOOPT)
+                 return -errno;

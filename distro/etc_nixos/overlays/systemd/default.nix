@@ -7,6 +7,7 @@ final: prev: {
       ./0004-Allow-Asterinas-uevents-without-credentials.patch
       ./0005-Disable-udev-worker-watch-requests.patch
       ./0006-Fallback-unposix-lock-to-flock-on-EINVAL.patch
+      ./0007-Fallback-to-userspace-udev-event-filtering-on-ENOPROTOOPT.patch
     ];
 
     postInstall = ''
