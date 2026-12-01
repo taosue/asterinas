@@ -8,6 +8,9 @@
 {
   systemd.package = pkgs.aster_systemd;
 
+  # systemdMinimal ships no hwdb sources. A nonempty file lets NixOS generate hwdb.bin.
+  services.udev.extraHwdb = "# No local hardware overrides.";
+
   # TODO: The following services currently do not work and
   # may affect systemd startup or cause performance issues.
   # Enable them after they can run successfully.
@@ -18,7 +21,6 @@
   systemd.services.resolvconf.enable = false;
   systemd.services.systemd-random-seed.enable = false;
   services.timesyncd.enable = false;
-  services.udev.enable = false;
 
   services.getty.autologinUser = "root";
   services.getty.loginProgram = "${pkgs.util-linux.bin}/bin/login";
