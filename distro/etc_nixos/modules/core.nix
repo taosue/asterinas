@@ -10,68 +10,17 @@ let
     name = "asterinas-osdk-bin";
     path = config.aster_nixos.kernel;
   };
-  stage-1-init = pkgs.writeShellScript "stage-1-init" ''
-    #!/bin/sh
-    # SPDX-License-Identifier: MPL-2.0
-
-    NEW_ROOT=""
-    NEW_INIT=""
-    BREAK=""
-    ARGS=""
-
-    for arg in "$@"; do
-      case "$arg" in
-        root=*)
-          NEW_ROOT=''${arg#root=}
-          ;;
-        init=*)
-          NEW_INIT=''${arg#init=}
-          ;;
-        rd.break=*)
-          BREAK=''${arg#rd.break=}
-          ;;
-        *)
-          ARGS="$ARGS $arg"
-          ;;
-      esac
-    done
-
-    if [ "$BREAK" = "1" ]; then
-      echo "Breaking into initramfs shell..."
-      exec /bin/sh
-    fi
-
-    if [ -z "$NEW_ROOT" ] || [ -z "$NEW_INIT" ]; then
-      echo "Error: 'root=' and 'init=' parameters are required."
-      exit 1
-    fi
-
-    mkdir -p /dev
-    mount -t devtmpfs devtmpfs /dev
-    mkdir -p /dev/pts
-    mount -t devpts devpts /dev/pts
-    chmod 0666 /dev/pts/ptmx
-    ln -s pts/ptmx /dev/ptmx
-    mkdir -p /sysroot
-    mount -t ext2 "$NEW_ROOT" /sysroot
-    mount -t proc none /sysroot/proc
-    mount --move /dev /sysroot/dev
-
-    exec switch_root /sysroot "$NEW_INIT" "$ARGS"
-  '';
-
-  initramfs = pkgs.makeInitrd {
-    contents = [
-      {
-        object = "${pkgs.busybox}/bin";
-        symlink = "/bin";
-      }
-      {
-        object = stage-1-init;
-        symlink = "/init";
-      }
-    ];
-  };
+  initramfs = pkgs.callPackage ./initrd.nix { systemd = config.systemd.package; };
+  kernelParams = [
+    "PATH=/bin:/nix/var/nix/profiles/system/sw/bin"
+    "earlycon"
+    "loglevel=${config.aster_nixos.log-level}"
+    "console=${config.aster_nixos.console}"
+    "systemd.getty_auto=no"
+    "root=/dev/vda2"
+    "rootfstype=ext2"
+    "rw"
+  ];
 in
 {
   boot.loader.grub.enable = true;
@@ -99,9 +48,7 @@ in
     SYSTEMD_LOG_LEVEL = "crit";
   };
   system.systemBuilderCommands = ''
-    echo "PATH=/bin:/nix/var/nix/profiles/system/sw/bin earlycon loglevel=${config.aster_nixos.log-level} console=${config.aster_nixos.console} systemd.getty_auto=no -- root=/dev/vda2 init=/nix/var/nix/profiles/system/init rd.break=${
-      if config.aster_nixos.break-into-stage-1-shell then "1" else "0"
-    }"  > $out/kernel-params
+    echo "${lib.concatStringsSep " " kernelParams}" > $out/kernel-params
     sed -i 's_^\([[:space:]]*\)\(exec > >(tee -i /run/log/stage-2-init.log) 2>&1\)$_\1# \2_' $out/init
     if [ "${config.aster_nixos.disable-systemd}" = "true" ]; then
       sed -i 's/^[[:space:]]*echo "starting systemd..."$/# &/' $out/init
