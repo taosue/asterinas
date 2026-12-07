@@ -12,13 +12,11 @@ let
   };
   initramfs = pkgs.callPackage ./initrd.nix { systemd = config.systemd.package; };
   kernelParams = [
-    "PATH=/bin:/nix/var/nix/profiles/system/sw/bin"
     "earlycon"
     "loglevel=${config.aster_nixos.log-level}"
     "console=${config.aster_nixos.console}"
     "systemd.getty_auto=no"
-    "root=/dev/vda2"
-    "rootfstype=ext2"
+    "root=${lib.trim (builtins.readFile ../root-device)}"
     "rw"
   ];
 in

@@ -144,6 +144,13 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM ERR
 
+# Use the UUID of the installed root partition, including when reusing a disk.
+if ! ROOT_UUID=$(blkid -p -s UUID -o value "${ROOT_DEVICE}") || [ -z "${ROOT_UUID}" ]; then
+    echo "Cannot determine the filesystem UUID of ${ROOT_DEVICE}" >&2
+    exit 1
+fi
+echo "UUID=${ROOT_UUID}" > "${BUILD_DIR}/etc/nixos/root-device"
+
 cp $CONFIG_PATH ${BUILD_DIR}/etc/nixos/configuration.nix
 cp @aster-configuration@ ${BUILD_DIR}/etc/nixos/aster_configuration.nix
 cp -r @aster-etc-nixos@/modules ${BUILD_DIR}/etc/nixos

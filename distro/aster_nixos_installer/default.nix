@@ -49,6 +49,8 @@ pkgs.stdenv.mkDerivation {
     mkdir -p $out/{bin,etc_nixos}
     install -m 755 ${aster_nixos_install} $out/bin/aster-nixos-install
     cp -L ${aster_configuration} $out/etc_nixos/aster_configuration.nix
+    # The cache build has no target disk. The installer replaces this label with its UUID.
+    echo LABEL=nixos > $out/etc_nixos/root-device
     cp -L ${etc-nixos}/${config-file-name} $out/etc_nixos/configuration.nix
     cp -r ${etc-nixos}/modules $out/etc_nixos/modules
     cp -r ${etc-nixos}/overlays $out/etc_nixos/overlays
